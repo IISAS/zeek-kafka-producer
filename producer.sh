@@ -47,10 +47,20 @@ function producer {
         	sleep 5
     	done
 
-	local header
-	header=$(sed '7q;d' "$file" | sed -E 's/#fields\t//g' | sed -E 's/\t/ /g')
+	# Parse the separator from the log header (e.g. \x09 -> tab)
+	local sep_raw sep
+	sep_raw=$(grep -m1 '^#separator' "$file" | awk '{print $2}')
+	sep=$(printf '%b' "$sep_raw")
 
-	tail -n +9 -F "$file" | \
+	# Extract column names from the #fields line
+	local header
+	header=$(grep -m1 '^#fields' "$file" | sed "s/^#fields${sep}//" | tr "${sep}" ' ')
+
+	# Determine data start: one line after the last header comment line
+	local data_start
+	data_start=$(( $(grep -c '^#' "$file") + 1 ))
+
+	tail -n +"${data_start}" -F "$file" | \
 	 ./producer.py \
 	 --bootstrap-servers $BOOTSTRAP_SERVERS \
 	 --ssl-ca-location ${CACERT} \
