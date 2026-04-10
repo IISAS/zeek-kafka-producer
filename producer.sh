@@ -5,6 +5,28 @@ cd ${SCRIPT_DIR}
 
 . ./envars.sh
 
+required_vars=(BOOTSTRAP_SERVERS CACERT CERT KEY LOGS_DIR PROTOCOLS TOPIC)
+missing=()
+for var in "${required_vars[@]}"; do
+    if [[ -z "${!var+x}" ]] || [[ -z "${!var}" ]]; then
+        missing+=("$var")
+    fi
+done
+if [[ ${#missing[@]} -gt 0 ]]; then
+    echo "❌  Missing required environment variables: ${missing[*]}" >&2
+    exit 1
+fi
+
+missing_paths=()
+[[ ! -f "${CACERT}"   ]] && missing_paths+=("CACERT=${CACERT}")
+[[ ! -f "${CERT}"     ]] && missing_paths+=("CERT=${CERT}")
+[[ ! -f "${KEY}"      ]] && missing_paths+=("KEY=${KEY}")
+[[ ! -d "${LOGS_DIR}" ]] && missing_paths+=("LOGS_DIR=${LOGS_DIR}")
+if [[ ${#missing_paths[@]} -gt 0 ]]; then
+    echo "❌  Paths not found: ${missing_paths[*]}" >&2
+    exit 1
+fi
+
 echo "🛈  BOOTSTRAP_SERVERS: ${BOOTSTRAP_SERVERS}"
 echo "🛈  CACERT:            ${CACERT}"
 echo "🛈  CERT:              ${CERT}"
